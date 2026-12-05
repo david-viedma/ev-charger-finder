@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://tile.openstreetmap.org; connect-src 'self' https://nominatim.openstreetmap.org; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" content="#00695c">
+  <meta name="description" content="Encuentra puntos de recarga para coches eléctricos cerca de ti en España, por conector, potencia y operador.">
+  <title>Cargadores eléctricos cerca</title>
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="vendor/leaflet.markercluster/MarkerCluster.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="top">
+    <h1>Cargadores eléctricos cerca</h1>
+    <p id="updated" class="updated" aria-live="polite">Cargando puntos de recarga…</p>
+  </header>
+
+  <main class="layout">
+    <section class="panel" aria-label="Filtros y resultados">
+      <div class="controls">
+        <fieldset class="chips" aria-describedby="conn-hint">
+          <legend>Conector de tu coche</legend>
+          <div id="conn-chips" class="chip-row">
+            <button type="button" class="chip" data-conn="CCS2" aria-pressed="false">CCS2</button>
+            <button type="button" class="chip" data-conn="T2" aria-pressed="false">Tipo 2</button>
+            <button type="button" class="chip" data-conn="CHAdeMO" aria-pressed="false">CHAdeMO</button>
+            <button type="button" class="chip" data-conn="Schuko" aria-pressed="false">Schuko</button>
+            <button type="button" class="chip" data-conn="Otros" aria-pressed="false">Otros</button>
+          </div>
+          <p id="conn-hint" class="hint"></p>
+        </fieldset>
+
+        <fieldset class="seg" aria-label="Potencia mínima">
+          <legend>Potencia mínima</legend>
+          <div class="seg-row">
+            <label><input type="radio" name="minkw" value="0" checked><span>Cualquiera</span></label>
+            <label><input type="radio" name="minkw" value="22"><span>≥22 kW</span></label>
+            <label><input type="radio" name="minkw" value="50"><span>≥50 kW</span></label>
+            <label><input type="radio" name="minkw" value="150"><span>≥150 kW</span></label>
+          </div>
+        </fieldset>
+
+        <details id="ops" class="ops">
+          <summary>Operadores: <strong id="ops-summary">todos</strong></summary>
+          <div class="ops-body">
+            <div class="ops-tools">
+              <input id="ops-q" type="search" placeholder="Filtrar operadores" autocomplete="off" aria-label="Filtrar operadores">
+              <button id="ops-clear" type="button" class="btn btn-ghost btn-sm">Todos</button>
+            </div>
+            <p class="hint">Marca tus operadores para ver solo los suyos. Se guarda en este navegador.</p>
+            <ul id="ops-list" class="ops-list"></ul>
+          </div>
+        </details>
+
+        <div class="radius">
+          <label for="radius">Radio: <strong id="radius-val">10 km</strong></label>
+          <input id="radius" type="range" min="1" max="50" step="1" value="10">
+        </div>
+
+        <div class="locate">
+          <button id="btn-gps" type="button" class="btn">📍 Usar mi ubicación</button>
+          <button id="btn-pick" type="button" class="btn btn-ghost" aria-pressed="false">Elegir en el mapa</button>
+        </div>
+
+        <form id="search" class="search" role="search">
+          <input id="search-q" type="search" placeholder="Buscar localidad (p. ej. Teruel)" autocomplete="off" aria-label="Buscar localidad">
+          <button type="submit" class="btn btn-ghost">Buscar</button>
+        </form>
+        <ul id="search-results" class="search-results" hidden></ul>
+
+        <p id="status" class="status" aria-live="polite"></p>
+        <p class="notice">Datos oficiales actualizados diariamente. No indican si el cargador está libre ni su precio:
+          consúltalo en la app del operador.</p>
+      </div>
+
+      <div class="tabs" role="tablist">
+        <button id="tab-near" role="tab" aria-selected="true" aria-controls="list-near" type="button">Más cercanas</button>
+        <button id="tab-power" role="tab" aria-selected="false" aria-controls="list-power" type="button">Más potentes</button>
+      </div>
+      <div id="list-near" class="list" role="tabpanel" aria-labelledby="tab-near"></div>
+      <div id="list-power" class="list" role="tabpanel" aria-labelledby="tab-power" hidden></div>
+    </section>
+
+    <section class="mapwrap" aria-label="Mapa">
+      <div id="map"></div>
+      <div class="legend" aria-hidden="true">
+        <span><i class="sw band-slow"></i>Lenta &lt;22 kW</span>
+        <span><i class="sw band-semi"></i>Semirrápida 22–49</span>
+        <span><i class="sw band-fast"></i>Rápida 50–149</span>
+        <span><i class="sw band-ultra"></i>Ultrarrápida ≥150</span>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>Datos: Ministerio para la Transición Ecológica y el Reto Demográfico (MITECO), publicados por la DGT en el
+      <a href="https://nap.dgt.es/dataset/puntos-de-recarga-electrica-para-vehiculos" rel="noopener noreferrer" target="_blank">Punto de Acceso Nacional</a>
+      (licencia <a href="https://opendefinition.org/licenses/cc-by/" rel="noopener noreferrer" target="_blank">CC BY</a>).
+      Nombres de operador, horarios y direcciones simplificados para su lectura.
+      Mapa © colaboradores de OpenStreetMap.</p>
+    <p>Tu ubicación se usa solo en este navegador: no se envía a ningún servidor. Sin cookies ni analítica.
+      Si buscas una localidad, solo el texto buscado se envía a Nominatim (OpenStreetMap).</p>
+  </footer>
+
+  <dialog id="go-dialog" class="go-dialog" aria-labelledby="go-title">
+    <h2 id="go-title"></h2>
+    <p id="go-addr" class="go-addr"></p>
+    <div id="go-links" class="go-links"></div>
+    <button id="go-close" type="button" class="btn btn-ghost">Cancelar</button>
+  </dialog>
+
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script src="vendor/leaflet.markercluster/leaflet.markercluster.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
