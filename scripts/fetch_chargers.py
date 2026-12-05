@@ -29,6 +29,7 @@ SOURCES = [
 USER_AGENT = "ev-charger-finder/1.0 (static site data job)"
 TIMEOUT_S = 180
 RETRIES_PER_SOURCE = 3
+MAX_BYTES = 300 * 1024 * 1024  # the feed is ~84 MB; refuse anything absurdly large
 
 MIN_SITES = 9_700              # ~80% of the 12,178 sites published in Dec 2026
 MAX_BAD_ROW_RATIO = 0.05       # refuse if more than 5% of sites fail to parse
@@ -135,6 +136,25 @@ def log(msg):
 
 # --------------------------------------------------------------------------- fetch
 
+def read_capped(resp, limit=MAX_BYTES):
+    """Read the response body, refusing more than `limit` bytes (checked against
+    Content-Length up front, and while streaming since that header can lie or be
+    missing with chunked encoding)."""
+    declared = resp.headers.get("Content-Length")
+    if declared and declared.isdigit() and int(declared) > limit:
+        raise DataError(f"response too large ({int(declared):,} bytes > {limit:,})")
+    chunks, total = [], 0
+    while True:
+        chunk = resp.read(1 << 20)
+        if not chunk:
+            break
+        total += len(chunk)
+        if total > limit:
+            raise DataError(f"response too large (> {limit:,} bytes)")
+        chunks.append(chunk)
+    return b"".join(chunks)
+
+
 def fetch_raw():
     """Return the raw XML bytes. nap.dgt.es works with Python's default TLS
     settings (no cipher tweak needed); verification stays fully enabled."""
@@ -153,7 +173,7 @@ def fetch_raw():
                     ctype = resp.headers.get("Content-Type", "")
                     if "xml" not in ctype:
                         raise DataError(f"unexpected Content-Type {ctype!r}")
-                    body = resp.read()
+                    body = read_capped(resp)
                 log(f"  got {len(body):,} bytes")
                 return body
             except (urllib.error.URLError, TimeoutError, OSError, DataError) as e:
@@ -457,6 +477,8 @@ def main(argv=None):
     args = ap.parse_args(argv)
     try:
         if args.input:
+            if os.path.getsize(args.input) > MAX_BYTES:
+                raise DataError(f"input file larger than {MAX_BYTES:,} bytes")
             with open(args.input, "rb") as f:
                 raw = f.read()
         else:

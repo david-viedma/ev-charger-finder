@@ -104,9 +104,16 @@ Known gaps in the source:
 
 ### Privacy and security
 
-- **Location:** your location never leaves the browser. There are no analytics and no cookies,
-  and nothing is sent anywhere. Only UI preferences (connectors, minimum power, operators, radius)
-  are saved in `localStorage`.
+- **Location:** your coordinates never leave the browser: distances and filtering are computed
+  locally. There are no analytics and no cookies. Only UI preferences (connectors, minimum power,
+  operators, radius) are saved in `localStorage`.
+- **What other servers do see:**
+  - the map downloads tiles for the visible area from `tile.openstreetmap.org`. That server gets
+    your IP address and, from the tiles it serves, the rough area you are looking at (once the map
+    centres on you, roughly where you are);
+  - GitHub Pages, which hosts the site, gets your IP address too.
+
+  The footer says this in Spanish.
 - **Town search:** only the typed text is sent to Nominatim (OpenStreetMap). Requests start only
   when you search, are limited to 1 per second and are cached, per the Nominatim usage policy.
 - **Third-party text:** all text from the dataset and from Nominatim is inserted with
@@ -118,7 +125,15 @@ Known gaps in the source:
     only in the deploy job;
   - Actions are pinned to commit SHAs;
   - checkout doesn't keep credentials;
-  - the script runs with `python3 -I`.
+  - the script runs with `python3 -I`;
+  - it refuses a download larger than 300 MB;
+  - Dependabot (`.github/dependabot.yml`) opens a monthly pull request when a pinned Action has a
+    new release.
+- **Shared origin:** every project site on the same account is served from `<user>.github.io`, so
+  browsers treat them as one site. They share location permissions and `localStorage`, and an
+  injection flaw in one would affect the others. A custom domain per project avoids this.
+- **The main risk is the GitHub account:** anyone who can push to `main` can publish any
+  JavaScript. Use two-factor authentication on the account.
 
 ## Run locally
 
