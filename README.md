@@ -73,6 +73,37 @@ DGT NAP (DATEX II XML) ──(GitHub Action, every 6 h)──► scripts/fetch_c
      sites are clustered dots;
    - opens navigation in Google Maps, Waze, Apple Maps (Apple devices) or any app (`geo:` on
      Android).
+3. **Route mode ("En ruta")**: you enter an origin and a destination (town search, or "📍 Yo" for
+   your position) and pick a corridor width (1–10 km either side of the route). The page then:
+   - asks the public OSRM server run by FOSSGIS
+     (`routing.openstreetmap.de/routed-car/…`) for the road route. Only the two coordinates are
+     sent. Requests start only when you press "Buscar ruta", are limited to 1 per second and are
+     cached. While a road route is shown, the map credits FOSSGIS/OSRM and links to "Mejorar el
+     mapa" (OpenStreetMap's fix-the-map page), as its usage policy asks;
+   - if that server fails, refuses (e.g. HTTP 429) or doesn't answer within 20 s, falls back to a
+     **straight line** from A to B. The line is drawn dashed and a warning says that distances are
+     measured to that line, not to the road;
+   - measures, in the browser, each charger's distance to the route and its km along it. Route
+     segments are indexed in a 10 km grid, so each charger only checks the parts of the route near
+     it;
+   - lists the matching chargers inside the corridor **in route order** ("km 145 · a 1,2 km de la
+     ruta") or by power, with the same filters as the normal mode. "Empezar desde" sets where the
+     route-order list starts:
+     - **Origen:** from km 0 forwards;
+     - **Mitad:** closest to the halfway point first, before or after it ("38 km después de la
+       mitad");
+     - **Destino:** from the end backwards ("faltan 12 km").
+
+     The choice is remembered like the other preferences. "Más potentes" and the map popups keep
+     plain km;
+   - draws the route, the A/B pins and the corridor. The corridor is a translucent line exactly as
+     wide as the corridor at the current zoom, accurate to a few % across Spain;
+   - in the "Ir" dialog, adds a Google Maps link for the whole trip with the charger as a stop
+     (A → charger → B), as well as the usual link to the charger alone.
+
+   Not saved: the origin, destination and route. Only the mode, the corridor width and the list start are remembered,
+   like the other preferences. The distance to the route is a straight-line distance, not the real
+   detour by road.
 
 ### Data format (`data/chargers.json`)
 
@@ -122,10 +153,14 @@ Known gaps in the source:
   The footer says this in Spanish.
 - **Town search:** only the typed text is sent to Nominatim (OpenStreetMap). Requests start only
   when you search, are limited to 1 per second and are cached, per the Nominatim usage policy.
+- **Route mode:** the origin and destination coordinates are sent to the FOSSGIS routing server,
+  which keeps them in its server log (see the FOSSGIS privacy policy). This only happens when you
+  press "Buscar ruta". The footer says this too.
 - **Third-party text:** all text from the dataset and from Nominatim is inserted with
   `textContent` / DOM APIs, never `innerHTML`.
 - **Content-Security-Policy:** scripts and styles can only come from the site itself. Images can
-  also come from OSM tiles, and network requests can also go to Nominatim.
+  also come from OSM tiles, and network requests can also go to Nominatim and the FOSSGIS
+  routing server.
 - **Workflow:**
   - it uses minimal permissions: `contents: read` to build, and `pages: write` + `id-token: write`
     only in the deploy job;

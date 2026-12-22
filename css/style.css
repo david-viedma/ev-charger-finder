@@ -236,3 +236,19 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 700; font-size: .95rem; }
 .foot { font-size: .8rem; color: var(--muted); padding: 10px 14px max(14px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: #fff; }
 .foot p { margin: 4px 0; }
 .foot a { color: var(--brand); }
+
+/* ---------- route mode ---------- */
+.seg-row.seg-2 { grid-template-columns: 1fr 1fr; }
+.seg-row.seg-2 span { font-size: .95rem; }
+.seg-row.seg-3 { grid-template-columns: repeat(3, 1fr); }
+.route-start { margin: 10px 14px 0; }
+.route-start legend { font-size: .9rem; }
+.mode-box { display: grid; gap: 12px; }
+.route-form { display: grid; gap: 10px; }
+.route-field label { display: block; font-weight: 700; font-size: .95rem; margin-bottom: 4px; }
+.route-field .search-results { margin-top: 6px; }
+.route-info { margin: 0; font-size: .9rem; background: #e3f2fd; color: #0d47a1; border-radius: 10px; padding: 8px 10px; }
+.route-info.warn { background: #fff3e0; color: #8a4b00; font-weight: 600; }
+.route-pin { background: #0d47a1; color: #fff; border: 3px solid #fff; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; font: 800 13px/1 system-ui, sans-serif;
+  box-shadow: 0 1px 4px rgba(0,0,0,.45); }
