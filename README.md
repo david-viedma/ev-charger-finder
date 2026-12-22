@@ -73,8 +73,10 @@ DGT NAP (DATEX II XML) ──(GitHub Action, every 6 h)──► scripts/fetch_c
      sites are clustered dots;
    - opens navigation in Google Maps, Waze, Apple Maps (Apple devices) or any app (`geo:` on
      Android).
-3. **Route mode ("En ruta")**: you enter an origin and a destination (town search, or "📍 Yo" for
-   your position) and pick a corridor width (1–10 km either side of the route). The page then:
+3. **Route mode ("En ruta")**: you enter an origin (town search, or "📍 Yo" for your position)
+   and a destination (town search, or "Elegir en el mapa" and a tap on the map), and pick a
+   corridor width (1–10 km either side of the route). If the origin is already filled in, a tap on
+   the map searches the route straight away. The page then:
    - asks the public OSRM server run by FOSSGIS
      (`routing.openstreetmap.de/routed-car/…`) for the road route. Only the two coordinates are
      sent. Requests start only when you press "Buscar ruta", are limited to 1 per second and are
