@@ -34,7 +34,7 @@ DGT NAP (DATEX II XML) ──(GitHub Action, every 6 h)──► scripts/fetch_c
      - maps legal operator names to brand names (`ENDESA X WAY, S.L.` → `Endesa X`);
      - tidies opening hours (`Lun–Vie 09:00–21:30 · Sáb–Dom 24 h`);
      - moves trailing articles in place names to the front (`Palmas, Las` → `Las Palmas`);
-   - writes a compact `data/chargers.json` (about 3 MB, about 0.6 MB gzipped) through a temp file +
+   - writes a compact `data/chargers.json` (about 3.5 MB, about 0.65 MB gzipped) through a temp file +
      `os.replace`, so a half-written file is never served.
 
    **Sanity checks.** The script exits with an error if:
@@ -59,14 +59,18 @@ DGT NAP (DATEX II XML) ──(GitHub Action, every 6 h)──► scripts/fetch_c
    - gets your position from GPS. If you deny it, you can tap the map or search for a town
      (Nominatim);
    - filters by **connector** (CCS2, Tipo 2, CHAdeMO, Schuko, Otros), **minimum power** (any /
-     ≥22 / ≥50 / ≥150 kW) and **operators** (a multi-select that is remembered as "my operators").
+     ≥22 / ≥50 / ≥150 / ≥250 kW) and **operators** (a multi-select that is remembered as "my operators").
      A site matches if at least one connector has a selected type and enough power. The power
-     shown is the best among the matching connectors;
+     shown is the best among the matching connectors, and the point count only includes charge
+     points that have such a connector ("2 de 8 puntos compatibles");
    - computes haversine distances locally and lists the matching sites within the radius
      (1–50 km) in two tabs: **Más cercanas** and **Más potentes**. When none are in the radius,
      it shows the 5 nearest matches;
-   - colours by power band: lenta < 22 kW, semirrápida 22–49, rápida 50–149, ultrarrápida ≥ 150.
-     Sites within the radius get "kW" labels, and the rest are clustered dots;
+   - colours by power band: lenta < 22 kW, semirrápida 22–49, rápida 50–149, ultrarrápida 150–249,
+     hiperrápida ≥ 250. Sites within the radius get labels such as `150 kW · 4`: the best power ·
+     the number of compatible charge points. Clusters of labels use the same format (best power
+     among the sites · total compatible points) and are told apart by a halo. The rest of the
+     sites are clustered dots;
    - opens navigation in Google Maps, Waze, Apple Maps (Apple devices) or any app (`geo:` on
      Android).
 
@@ -78,6 +82,7 @@ DGT NAP (DATEX II XML) ──(GitHub Action, every 6 h)──► scripts/fetch_c
         "a": "Cr N-230, Km 15", "t": "Alguaire", "p": "Lleida", "h": "",
         "lat": 41.73329, "lon": 0.59136, "kw": 50,
         "con": {"CCS2": 50, "CHAdeMO": 50, "T2": 43.6}, "n": 1,
+        "pts": [[1, {"CCS2": 50, "CHAdeMO": 50, "T2": 43.6}]],
         "pay": ["app", "rfid"], "ty": "open"}]}
 ```
 
@@ -93,6 +98,7 @@ DGT NAP (DATEX II XML) ──(GitHub Action, every 6 h)──► scripts/fetch_c
 | `kw` | Site maximum power in kW |
 | `con` | Max kW per connector type: `CCS2`, `T2`, `CHAdeMO`, `Schuko`, `T1`, `CCS1`, `CEE`, `T3`, `Otro` |
 | `n` | Number of charge points (DATEX `refillPoint`s) |
+| `pts` | Charge points grouped by what they offer: `[[count, {type: kW}], …]`, most powerful first. The counts add up to `n`. Used to count the points that suit the selected filters |
 | `pay` | Accepted methods: `app`, `rfid`, `nfc`, `tarjeta` (credit/debit card or pinpad) |
 | `ty` | Site type: `street`, `open` (open-air area), `indoor`, or `""` |
 

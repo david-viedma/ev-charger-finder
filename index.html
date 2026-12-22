@@ -36,10 +36,11 @@
         <fieldset class="seg" aria-label="Potencia mínima">
           <legend>Potencia mínima</legend>
           <div class="seg-row">
-            <label><input type="radio" name="minkw" value="0" checked><span>Cualquiera</span></label>
+            <label><input type="radio" name="minkw" value="0" checked><span>Todas</span></label>
             <label><input type="radio" name="minkw" value="22"><span>≥22 kW</span></label>
             <label><input type="radio" name="minkw" value="50"><span>≥50 kW</span></label>
             <label><input type="radio" name="minkw" value="150"><span>≥150 kW</span></label>
+            <label><input type="radio" name="minkw" value="250"><span>≥250 kW</span></label>
           </div>
         </fieldset>
 
@@ -102,7 +103,9 @@
         <span><i class="sw band-slow"></i>Lenta &lt;22 kW</span>
         <span><i class="sw band-semi"></i>Semirrápida 22–49</span>
         <span><i class="sw band-fast"></i>Rápida 50–149</span>
-        <span><i class="sw band-ultra"></i>Ultrarrápida ≥150</span>
+        <span><i class="sw band-ultra"></i>Ultrarrápida 150–249</span>
+        <span><i class="sw band-hyper"></i>Hiperrápida ≥250</span>
+        <span class="legend-note"><b class="legend-mk">150 kW <small>· 4</small></b>potencia máx. · puntos compatibles</span>
       </div>
     </section>
   </main>

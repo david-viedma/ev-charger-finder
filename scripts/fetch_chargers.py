@@ -342,12 +342,14 @@ def parse_site(site, stats):
     type_el = child(site, "typeOfSite")
 
     con, pay, points, bad_power = {}, set(), 0, 0
+    groups = {}   # connector signature of a charge point -> how many points share it
     for st in children(site, "energyInfrastructureStation"):
         for m in children(st, "authenticationAndIdentificationMethods"):
             if (m.text or "").strip() in PAYMENT:
                 pay.add(PAYMENT[m.text.strip()])
         for rp in children(st, "refillPoint"):
             points += 1
+            pcon = {}
             for c in children(rp, "connector"):
                 ctype = child(c, "connectorType")
                 power = child(c, "maxPowerAtSocket")
@@ -361,6 +363,10 @@ def parse_site(site, stats):
                     continue
                 code = CONNECTORS.get((ctype.text or "").strip(), "Otro")
                 con[code] = max(con.get(code, 0), kw)
+                pcon[code] = max(pcon.get(code, 0), kw)
+            if pcon:
+                sig = tuple(sorted(pcon.items(), key=lambda kv: (-kv[1], kv[0])))
+                groups[sig] = groups.get(sig, 0) + 1
     stats["bad_power_connectors"] += bad_power
     if not con:
         stats["no_usable_connector"] += 1
@@ -379,6 +385,10 @@ def parse_site(site, stats):
         "kw": max(con.values()),
         "con": dict(sorted(con.items(), key=lambda kv: (-kv[1], kv[0]))),
         "n": points,
+        # Charge points grouped by what they offer: [[count, {type: kW}], ...],
+        # most powerful first. Lets the page count the points that suit a car.
+        "pts": [[cnt, dict(sig)] for sig, cnt in
+                sorted(groups.items(), key=lambda kv: (-kv[0][0][1], -kv[1]))],
         "pay": sorted(pay),
         "ty": SITE_TYPES.get((type_el.text or "").strip(), "") if type_el is not None else "",
     }

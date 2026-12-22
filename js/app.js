@@ -16,15 +16,16 @@
   var CHIP_LABEL = { CCS2: 'CCS2', T2: 'Tipo 2', CHAdeMO: 'CHAdeMO', Schuko: 'Schuko', Otros: 'Otros' };
   var CONN_LABEL = { CCS2: 'CCS2', T2: 'Tipo 2', CHAdeMO: 'CHAdeMO', Schuko: 'Schuko', T1: 'Tipo 1',
     CCS1: 'CCS1', CEE: 'CEE industrial', T3: 'Tipo 3', Otro: 'Otro' };
-  var MIN_KW = [0, 22, 50, 150];
+  var MIN_KW = [0, 22, 50, 150, 250];
   var SITE_TYPE = { street: 'En la calle', open: 'Al aire libre', indoor: 'En interior' };
   var PAY_LABEL = { app: 'App', rfid: 'Tarjeta RFID', nfc: 'NFC', tarjeta: 'Tarjeta bancaria' };
-  var BAND_NAME = { slow: 'Lenta', semi: 'Semirrápida', fast: 'Rápida', ultra: 'Ultrarrápida' };
+  var BAND_NAME = { slow: 'Lenta', semi: 'Semirrápida', fast: 'Rápida', ultra: 'Ultrarrápida', hyper: 'Hiperrápida' };
 
   var state = {
     sites: [],
     dist: null,          // Float64Array: km from the user, same index as sites
     eff: null,           // Float32Array: best kW among connectors that pass the filters (0 = hidden)
+    cnt: null,           // Uint16Array: charge points with at least one connector that passes the filters
     pos: null,           // {lat, lon}
     radius: 10,
     chips: ['CCS2', 'T2'],
@@ -59,7 +60,7 @@
     if (km < 1) return Math.round(km * 1000 / 10) * 10 + ' m';
     return (km < 10 ? nfKm1 : nfKm0).format(km) + ' km';
   }
-  function band(kw) { return kw >= 150 ? 'ultra' : kw >= 50 ? 'fast' : kw >= 22 ? 'semi' : 'slow'; }
+  function band(kw) { return kw >= 250 ? 'hyper' : kw >= 150 ? 'ultra' : kw >= 50 ? 'fast' : kw >= 22 ? 'semi' : 'slow'; }
 
   function haversine(lat1, lon1, lat2, lon2) {
     var R = 6371.0088, rad = Math.PI / 180;
@@ -96,20 +97,31 @@
   // ------------------------------------------------------------------ filters
   // Effective power of a site = best kW among its connectors whose type is
   // selected and whose power reaches the minimum. 0 means the site is hidden.
+  // Compatible points = charge points with at least one such connector.
   function computeEff() {
     var codes = {}, anyChip = state.chips.length > 0;
     state.chips.forEach(function (c) { CHIP_CODES[c].forEach(function (k) { codes[k] = true; }); });
     var ops = state.ops.length ? new Set(state.ops) : null;
-    var st = state.sites, eff = new Float32Array(st.length), min = state.minKw;
-    for (var i = 0; i < st.length; i++) {
+    var st = state.sites, n = st.length, min = state.minKw;
+    var eff = new Float32Array(n), cnt = new Uint16Array(n);
+    for (var i = 0; i < n; i++) {
       if (ops && !ops.has(st[i].op)) continue;
-      var con = st[i].con, best = 0;
-      for (var k in con) {
-        if ((!anyChip || codes[k]) && con[k] >= min && con[k] > best) best = con[k];
+      var pts = st[i].pts, best = 0, count = 0;
+      for (var g = 0; g < pts.length; g++) {
+        var con = pts[g][1], ok = false;
+        for (var k in con) {
+          if ((!anyChip || codes[k]) && con[k] >= min) {
+            ok = true;
+            if (con[k] > best) best = con[k];
+          }
+        }
+        if (ok) count += pts[g][0];
       }
       eff[i] = best;
+      cnt[i] = count;
     }
     state.eff = eff;
+    state.cnt = cnt;
   }
   function visible(i) { return state.eff[i] > 0; }
   function chipMatches(code) {
@@ -150,23 +162,28 @@
 
   // Sites inside the radius are shown as coloured "kW" labels in their own
   // cluster group, whose bubbles show the most powerful site inside.
-  function kwLabel(cls, kw, extra) {
+  // Label: "150 kW · 4" = best power · compatible charge points. Clusters use
+  // the same format (best power among the sites · total compatible points) and
+  // are told apart by their halo, so there is no "+n" to confuse with points.
+  function kwLabel(cls, kw, count) {
     var span = el('span', 'mkp ' + cls + ' band-' + band(kw), fmtKw(kw));
-    if (extra) span.appendChild(el('small', null, extra));
+    span.appendChild(el('small', 'mkp-n', ' · ' + nfInt.format(count)));
     return L.divIcon({ html: span, className: 'mkp-wrap', iconSize: [0, 0] });
   }
 
   var labelLayer = L.markerClusterGroup({
     chunkedLoading: false,
     animate: false,
-    maxClusterRadius: 60,   // labels are ~60-90 px wide; smaller radii let them overlap
+    maxClusterRadius: 80,   // labels ("150 kW · 12") are ~80-110 px wide; smaller radii let them overlap
     showCoverageOnHover: false,
     iconCreateFunction: function (c) {
-      var kids = c.getAllChildMarkers(), best = 0;
-      kids.forEach(function (m) { if (state.eff[m._idx] > best) best = state.eff[m._idx]; });
-      // Never show a "+0" bubble: a single child is drawn as a plain label.
-      if (kids.length === 1) return kwLabel('', best, null);
-      return kwLabel('mkp-cl', best, ' +' + (kids.length - 1));
+      var kids = c.getAllChildMarkers(), best = 0, total = 0;
+      kids.forEach(function (m) {
+        if (state.eff[m._idx] > best) best = state.eff[m._idx];
+        total += state.cnt[m._idx];
+      });
+      // A single child is drawn exactly like a plain site label.
+      return kwLabel(kids.length === 1 ? '' : 'mkp-cl', best, total);
     }
   });
   map.addLayer(labelLayer);
@@ -197,7 +214,7 @@
     });
   }
 
-  var Z = { ultra: 400, fast: 300, semi: 200, slow: 100 };
+  var Z = { hyper: 500, ultra: 400, fast: 300, semi: 200, slow: 100 };
 
   // Set each marker's icon (dot or kW label) from the current state. Returns
   // the markers whose group changed, so they can be moved incrementally.
@@ -206,13 +223,13 @@
     for (var i = 0; i < markers.length; i++) {
       var m = markers[i], kw = state.eff[i];
       var labelled = kw > 0 && state.inR.has(i);
-      var key = (labelled ? 'p' : 'd') + (kw > 0 ? kw : band(state.sites[i].kw));
+      var key = labelled ? 'p' + kw + '|' + state.cnt[i] : 'd' + band(kw > 0 ? kw : state.sites[i].kw);
       if (key === m._key) continue;
       changed = true;
       m._key = key;
       if (labelled !== m._labelled && kw > 0) (labelled ? fromCluster : toCluster).push(m);
       m._labelled = labelled;
-      m.setIcon(labelled ? kwLabel('', kw, null) : dotIcon(band(kw > 0 ? kw : state.sites[i].kw)));
+      m.setIcon(labelled ? kwLabel('', kw, state.cnt[i]) : dotIcon(band(kw > 0 ? kw : state.sites[i].kw)));
       m.setZIndexOffset(labelled ? Z[band(kw)] : 0);
     }
     return { changed: changed, toCluster: toCluster, fromCluster: fromCluster };
@@ -315,7 +332,7 @@
     }
     var byDist = function (a, b) { return d[a] - d[b]; };
     state.near = inR.slice().sort(byDist);
-    state.power = inR.slice().sort(function (a, b) { return (eff[b] - eff[a]) || (d[a] - d[b]); });
+    state.power = inR.slice().sort(function (a, b) { return (eff[b] - eff[a]) || (state.cnt[b] - state.cnt[a]) || (d[a] - d[b]); });
     state.inR = new Set(inR);
     state.fallback = [];
     if (!inR.length && all.length) {
@@ -395,7 +412,10 @@
 
     var meta = el('div', 'meta');
     if (state.dist) meta.appendChild(el('span', 'dist', fmtDist(state.dist[i])));
-    meta.appendChild(el('span', null, s.n === 1 ? '1 punto' : s.n + ' puntos'));
+    var c = state.cnt && state.eff[i] ? state.cnt[i] : s.n;
+    meta.appendChild(el('span', null, c === s.n
+      ? (s.n === 1 ? '1 punto' : s.n + ' puntos')
+      : c + ' de ' + s.n + ' puntos compatibles'));
     if (SITE_TYPE[s.ty]) meta.appendChild(el('span', 'muted', SITE_TYPE[s.ty]));
     meta.appendChild(s.h ? el('span', null, '🕒 ' + s.h) : el('span', 'muted', '🕒 Horario no indicado'));
     if (s.pay && s.pay.length) {

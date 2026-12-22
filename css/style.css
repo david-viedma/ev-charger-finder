@@ -9,6 +9,7 @@
   --semi: #2e7d32;
   --fast: #d84315;
   --ultra: #6a1b9a;
+  --hyper: #1c1c1c;
   --radius: 12px;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color: var(--text);
@@ -77,11 +78,11 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 700; font-size: .95rem; }
 .chip:focus-visible { outline: 3px solid #ffb300; outline-offset: 2px; }
 
 /* Segmented control: white track, thin outline; the selected option is a pill. */
-.seg-row { padding: 3px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px;
+.seg-row { padding: 3px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px;
   border: 2px solid var(--brand); border-radius: var(--radius); background: #fff; }
 .seg-row label { position: relative; }
 .seg-row input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
-.seg-row span { display: block; text-align: center; padding: 8px 2px; font-weight: 700; font-size: .9rem;
+.seg-row span { display: block; text-align: center; padding: 8px 1px; font-weight: 700; font-size: .85rem;
   color: var(--brand); border-radius: calc(var(--radius) - 5px); white-space: nowrap; }
 .seg-row input:checked + span { background: var(--brand); color: #fff; }
 .seg-row input:focus-visible + span { outline: 3px solid #ffb300; outline-offset: -3px; }
@@ -143,6 +144,7 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 700; font-size: .95rem; }
 .card.band-semi { border-left-color: var(--semi); }
 .card.band-fast { border-left-color: var(--fast); }
 .card.band-ultra { border-left-color: var(--ultra); }
+.card.band-hyper { border-left-color: var(--hyper); }
 .card-main { flex: 1; min-width: 0; }
 .card-head { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
 .op { font-weight: 800; overflow-wrap: anywhere; }
@@ -150,6 +152,7 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 700; font-size: .95rem; }
 .band-semi .kw { color: var(--semi); }
 .band-fast .kw { color: var(--fast); }
 .band-ultra .kw { color: var(--ultra); }
+.band-hyper .kw { color: var(--hyper); }
 .kw small { font-size: .7rem; font-weight: 600; color: var(--muted); }
 .site, .addr, .town { font-size: .9rem; color: var(--muted); overflow-wrap: anywhere; }
 .site { color: var(--text); }
@@ -170,6 +173,7 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 700; font-size: .95rem; }
 .popup .card.band-semi { border-left-color: var(--semi); }
 .popup .card.band-fast { border-left-color: var(--fast); }
 .popup .card.band-ultra { border-left-color: var(--ultra); }
+.popup .card.band-hyper { border-left-color: var(--hyper); }
 .popup .card-actions { flex-direction: row; }
 .popup .card-actions .btn { color: #fff; }
 
@@ -179,6 +183,7 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 700; font-size: .95rem; }
 .mk.band-semi { background: var(--semi); }
 .mk.band-fast { background: var(--fast); }
 .mk.band-ultra { background: var(--ultra); }
+.mk.band-hyper { background: var(--hyper); }
 
 .mkp-wrap { width: 0; height: 0; }
 .mkp {
@@ -190,8 +195,13 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 700; font-size: .95rem; }
 .mkp.band-semi { background: var(--semi); }
 .mkp.band-fast { background: var(--fast); }
 .mkp.band-ultra { background: var(--ultra); }
+.mkp.band-hyper { background: var(--hyper); }
 .mkp-cl { padding: 5px 7px; font-size: 13px; box-shadow: 0 0 0 3px rgba(255,255,255,.6), 0 1px 4px rgba(0,0,0,.5); }
-.mkp-cl small { font-size: 10px; font-weight: 600; opacity: .9; }
+.mkp-n { font-size: 11px; font-weight: 600; opacity: .92; }
+.legend-note { color: var(--muted); }
+.legend-mk { display: inline-block; background: var(--slow); color: #fff; border-radius: 8px; padding: 2px 5px;
+  margin-right: 5px; font: 700 11px/1 system-ui, sans-serif; }
+.legend-mk small { font-size: 10px; font-weight: 600; }
 
 .map-cap { background: #fff; color: var(--brand); border: 2px solid var(--brand); border-radius: 8px; max-width: 220px;
   padding: 5px 9px; font: 700 13px/1.25 system-ui, sans-serif; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
@@ -207,6 +217,7 @@ legend { padding: 0; margin-bottom: 6px; font-weight: 700; font-size: .95rem; }
 .sw.band-semi { background: var(--semi); }
 .sw.band-fast { background: var(--fast); }
 .sw.band-ultra { background: var(--ultra); }
+.sw.band-hyper { background: var(--hyper); }
 
 /* ---------- dialog ---------- */
 .go-dialog { border: 0; border-radius: 16px; padding: 16px; width: min(420px, calc(100vw - 24px)); }
