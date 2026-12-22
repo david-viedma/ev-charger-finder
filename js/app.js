@@ -32,6 +32,7 @@
     mode: 'near',        // 'near' | 'route'
     corridor: 3,         // km either side of the route
     routeStart: 'origin', // route list order: 'origin' | 'half' | 'dest'
+    pickingDest: false,  // route mode: next map tap sets the destination
     route: null,         // {coords, km, min, straight, a, b, along, off, lat0}
     chips: ['CCS2', 'T2'],
     minKw: 0,
@@ -327,7 +328,10 @@
 
   map.on('click', function (e) {
     if (!state.sites.length) return;
-    if (state.mode !== 'near') return;
+    if (state.mode === 'route') {
+      if (state.pickingDest) pickDestOnMap(e.latlng.lat, e.latlng.lng);
+      return;
+    }
     if (state.picking || !state.pos) {
       setPosition(e.latlng.lat, e.latlng.lng, 'Posición elegida en el mapa.');
     }
@@ -920,6 +924,28 @@
     }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
   });
 
+  // "Elegir en el mapa" for the destination: the next tap on the map sets it,
+  // and the route is searched straight away if the origin is filled in.
+  var MAP_POINT = 'Punto del mapa';
+  function setPickingDest(on) {
+    state.pickingDest = on;
+    $('route-b-map').setAttribute('aria-pressed', on ? 'true' : 'false');
+    $('map').classList.toggle('picking', on || state.picking);
+    if (on) {
+      setStatus('Toca el mapa para elegir el destino.');
+      $('map').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+  function pickDestOnMap(lat, lon) {
+    ends.b = { lat: lat, lon: lon, label: MAP_POINT };
+    $('route-b').value = MAP_POINT;
+    $('route-b-results').hidden = true;
+    setPickingDest(false);
+    if ($('route-a').value.trim()) submitRoute();
+    else setStatus('Destino elegido en el mapa. Indica el origen y pulsa «Buscar ruta».');
+  }
+  $('route-b-map').addEventListener('click', function () { setPickingDest(!state.pickingDest); });
+
   function computeRoute() {
     var r = state.route, eff = state.eff, cnt = state.cnt, w = state.corridor, inR = [];
     for (var i = 0; i < eff.length; i++) if (eff[i] && r.off[i] <= w) inR.push(i);
@@ -946,6 +972,7 @@
     document.querySelector('input[name="mode"][value="' + mode + '"]').checked = true;
     if (radiusCircle) { if (mode === 'near') radiusCircle.addTo(map); else radiusCircle.remove(); }
     showRouteLayers(mode === 'route');
+    setPickingDest(false);
     if (mode === 'near') setPicking(false);
     setStatus('');
     state.shown = { near: PAGE_SIZE, power: PAGE_SIZE };
